@@ -85,8 +85,9 @@ function ResetPassword(){
 }
 function AuthPage({initialMode="login",onAuth}:{initialMode?:"login"|"signup";onAuth:(u:User)=>void}){
  const [mode,setMode]=useState<"login"|"signup">(initialMode),[error,setError]=useState(""),[busy,setBusy]=useState(false),[googlePledge,setGooglePledge]=useState(false);
+ const googlePledgeRef=useRef(false),pendingGoogleCredential=useRef<string|null>(null);
  const googleClientId=(import.meta.env.VITE_GOOGLE_CLIENT_ID as string|undefined) || "";
- async function googleSignIn(credential:string){setError("");setBusy(true);try{const data=await post<{user:User}>("/auth/google",{credential,pledge:googlePledge});onAuth(data.user);}catch(err){setError((err as Error).message);}finally{setBusy(false)}}
+ async function googleSignIn(credential:string,retriedAfterPledge=false){setError("");setBusy(true);try{const data=await post<{user:User}>("/auth/google",{credential,pledge:googlePledgeRef.current});pendingGoogleCredential.current=null;onAuth(data.user);}catch(err){const message=(err as Error).message;if(message==="Accept the ethical testing pledge to continue"){if(googlePledgeRef.current&&!retriedAfterPledge)return await googleSignIn(credential,true);pendingGoogleCredential.current=credential;setError("For a first-time Google account, check the ethical testing pledge above to finish signing in.");}else{pendingGoogleCredential.current=null;setError(message);}}finally{setBusy(false)}}
  useEffect(()=>{
   if(!googleClientId)return;
   const container=document.getElementById("google-signin");
@@ -100,14 +101,14 @@ function AuthPage({initialMode="login",onAuth}:{initialMode?:"login"|"signup";on
    google.accounts.id.renderButton(container,{theme:"outline",size:"large",shape:"pill",text:mode==="signup"?"signup_with":"signin_with",width:320});
   },100);
   return()=>window.clearInterval(timer);
- },[googleClientId,mode,googlePledge]);
+ },[googleClientId,mode]);
  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setError("");setBusy(true);const form=new FormData(e.currentTarget);
   try{const data=mode==="login"?await post<{user:User}>("/auth/login",{identity:form.get("identity"),password:form.get("password")}):await post<{user:User}>("/auth/signup",{username:form.get("username"),email:form.get("email"),password:form.get("password"),pledge:form.get("pledge")==="on"});onAuth(data.user);}
   catch(err){setError((err as Error).message)}finally{setBusy(false)}}
  return <div className="auth-screen"><div className="auth-art"><div className="auth-grid"></div><Link to="/" className="brand auth-brand"><span className="brand-mark"><Shield size={21}/></span><span>whitehat<span className="brand-light">dojo</span><small>SECURITY ACADEMY</small></span></Link><div className="art-content"><div className="pill"><span className="live-dot"></span> YOUR SAFE PLACE TO LEARN</div><h1>Break things.<br/><span>Learn safely.</span></h1><p>Build real-world security skills in a controlled, ethical environment designed for curious minds.</p><div className="auth-metrics"><div><b>12</b><span>guided lessons</span></div><div><b>11</b><span>safe labs</span></div><div><b>∞</b><span>room to grow</span></div></div></div><div className="auth-foot">✳ &nbsp;Ethical hacking starts with permission.</div></div><div className="auth-form-side"><div className="auth-form-wrap"><div className="auth-mobile-brand"><Shield/> whitehatdojo</div><span className="form-kicker">{mode==="login"?"WELCOME BACK":"START YOUR JOURNEY"}</span><h2>{mode==="login"?"Sign in to your dojo":"Create your account"}</h2><p className="muted">{mode==="login"?"Pick up where you left off. Your next challenge awaits.":"A safer internet starts with people like you."}</p>
   <div className="auth-tabs"><button className={mode==="login"?"selected":""} onClick={()=>setMode("login")}>Sign in</button><button className={mode==="signup"?"selected":""} onClick={()=>setMode("signup")}>Create account</button></div>
   {googleClientId&&<div className="google-auth-block">
-   <label className="pledge google-pledge"><input type="checkbox" checked={googlePledge} onChange={e=>setGooglePledge(e.target.checked)}/><span>I will only test systems I own or have written permission to test. Required for first-time Google sign-in.</span></label>
+   <label className="pledge google-pledge"><input type="checkbox" checked={googlePledge} onChange={e=>{const accepted=e.target.checked;googlePledgeRef.current=accepted;setGooglePledge(accepted);if(accepted&&pendingGoogleCredential.current){const credential=pendingGoogleCredential.current;pendingGoogleCredential.current=null;void googleSignIn(credential);}else if(!accepted){pendingGoogleCredential.current=null;setError("");}}}/><span>I will only test systems I own or have written permission to test. Required for first-time Google sign-in.</span></label>
    <div id="google-signin" aria-label="Continue with Google"/><div className="auth-divider"><span>or use your email</span></div>
   </div>}
   <form onSubmit={submit} className="stack-form">{mode==="signup"&&<><label>Username<input name="username" required minLength={3} maxLength={24} autoComplete="username" placeholder="e.g. packetpanda"/></label><label>Email address<input type="email" name="email" required autoComplete="email" placeholder="you@example.com"/></label></>}
