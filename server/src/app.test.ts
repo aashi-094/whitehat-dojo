@@ -23,6 +23,10 @@ beforeAll(async()=>{
 },30000);
 afterAll(()=>{db.close();fs.rmSync(dir,{recursive:true,force:true});});
 describe("REST API",()=>{
+ it("uses a referrer policy that lets Google Identity Services validate the site origin",async()=>{
+  const response=await request.get("/api/health");
+  expect(response.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+ });
  it("signs up with an explicit pledge and supports username/email login",async()=>{
   const created=await request.post("/api/auth/signup").send({username:"testlearner",email:"test@example.com",password:"securePassword123!",pledge:true});
   expect(created.status).toBe(201);expect(created.body.user.role).toBe("user");expect(created.headers["set-cookie"]?.[0]).toMatch(/HttpOnly/i);cookie=created.headers["set-cookie"][0].split(";")[0];

@@ -20,6 +20,7 @@ const secret = process.env.JWT_SECRET ?? "development-only-change-this-secret-to
 const cookieName = "dojo_session";
 app.use(helmet({
   crossOriginOpenerPolicy: {policy:"same-origin-allow-popups"},
+  referrerPolicy: {policy:"strict-origin-when-cross-origin"},
   contentSecurityPolicy:{directives:{
     defaultSrc:["'self'"],
     scriptSrc:["'self'","https://accounts.google.com","https://apis.google.com"],
