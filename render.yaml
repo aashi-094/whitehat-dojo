@@ -23,5 +23,9 @@ services:
         value: ChangeMe123!
       - key: ADMIN_EMAIL
         value: admin@whitehatdojo.local
+      - key: GOOGLE_CLIENT_ID
+        value: 58916445909-2ob2jtec4ns24f9av5kipfa4tqvr6ifv.apps.googleusercontent.com
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: 58916445909-2ob2jtec4ns24f9av5kipfa4tqvr6ifv.apps.googleusercontent.com
       - key: NODE_VERSION
         value: 22.16.0

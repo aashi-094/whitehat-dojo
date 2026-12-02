@@ -34,8 +34,15 @@ describe("REST API",()=>{
   expect((await request.post("/api/auth/login").send({identity:"testlearner",password:"wrong-password"})).status).toBe(401);
   expect((await request.get("/api/profile").set("Cookie",cookie)).status).toBe(200);
  });
- it("does not expose Google sign-in",async()=>{
-  expect((await request.post("/api/auth/google").send({credential:"unused",pledge:true})).status).toBe(404);
+ it("exposes Google sign-in but requires server-side client configuration",async()=>{
+  const googleClientId=process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_ID;
+  try {
+   const response=await request.post("/api/auth/google").send({credential:"unused",pledge:true});
+   expect(response.status).toBe(503);
+  } finally {
+   if(googleClientId)process.env.GOOGLE_CLIENT_ID=googleClientId;
+  }
  });
  it("verifies a flag server-side, awards points once, and populates leaderboard",async()=>{
   const wrong=await request.post("/api/labs/1/submit").set("Cookie",cookie).send({flag:"WD{wrong}"});
